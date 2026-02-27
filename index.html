@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Realistic Growing Tulip</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: radial-gradient(circle at 80% 20%, #1a1a3a 0%, #020205 100%); }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+    <canvas id="garden"></canvas>
+
+<script>
+const canvas = document.getElementById('garden');
+const ctx = canvas.getContext('2d');
+
+let width, height, growth = 0;
+const fireflies = [];
+
+function init() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+    for(let i=0; i<40; i++) {
+        fireflies.push({ x: Math.random()*width, y: Math.random()*height, s: Math.random()*1.5, offset: Math.random()*100 });
+    }
+}
+
+function drawLeaf(x, y, angle, scale, flip = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(scale * flip, scale);
+    
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-20, -10, -30, -40, 0, -80); // Outer edge
+    ctx.bezierCurveTo(10, -40, 5, -10, 0, 0);      // Inner edge
+    
+    let grad = ctx.createLinearGradient(0, 0, 0, -80);
+    grad.addColorStop(0, '#1a3314');
+    grad.addColorStop(1, '#458b37');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.restore();
+}
+
+function drawTulipHead(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    
+    // Glow effect
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = "#ff66aa";
+
+    // Back Petals
+    ctx.fillStyle = "#cc2266";
+    ctx.beginPath();
+    ctx.ellipse(-10, -35, 15, 35, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(10, -35, 15, 35, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Center/Side Petals
+    ctx.fillStyle = "#ff4d94";
+    ctx.beginPath();
+    ctx.ellipse(-15, -30, 15, 38, -0.1, 0, Math.PI * 2);
+    ctx.ellipse(15, -30, 15, 38, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Front Main Petal
+    ctx.fillStyle = "#ff85b3";
+    ctx.beginPath();
+    ctx.ellipse(0, -25, 18, 40, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawScene() {
+    ctx.clearRect(0, 0, width, height);
+
+    // Moon
+    ctx.shadowBlur = 50; ctx.shadowColor = "white";
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(width * 0.8, 100, 40, 0, Math.PI*2); ctx.fill();
+    ctx.shadowBlur = 0;
+
+    const centerX = width / 2;
+    const baseY = height - 40;
+    const stemMaxHeight = 300;
+    const currentStem = stemMaxHeight * growth;
+
+    // Stem
+    ctx.strokeStyle = "#2d5a27";
+    ctx.lineWidth = 8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(centerX, baseY);
+    ctx.quadraticCurveTo(centerX - 10, baseY - currentStem/2, centerX, baseY - currentStem);
+    ctx.stroke();
+
+    // Leaves (grow at specific intervals)
+    if (growth > 0.3) drawLeaf(centerX - 2, baseY - (currentStem * 0.3), -Math.PI/4, Math.min(1, (growth-0.3)*3), 1);
+    if (growth > 0.5) drawLeaf(centerX + 2, baseY - (currentStem * 0.5), Math.PI/4, Math.min(0.8, (growth-0.5)*3), -1);
+
+    // Flower Head
+    if (growth > 0.7) {
+        let bloomScale = (growth - 0.7) * 3.3;
+        drawTulipHead(centerX, baseY - currentStem, Math.min(1, bloomScale));
+    }
+
+    // Grass
+    ctx.fillStyle = "#051102";
+    ctx.fillRect(0, height - 40, width, 40);
+    ctx.strokeStyle = "#1a3314";
+    for(let i=0; i<width; i+=8) {
+        ctx.beginPath();
+        ctx.moveTo(i, height-40);
+        ctx.lineTo(i + Math.sin(Date.now()*0.001+i)*5, height-70);
+        ctx.stroke();
+    }
+
+    // Fireflies
+    fireflies.forEach(f => {
+        f.y += Math.sin(Date.now()*0.001 + f.offset) * 0.5;
+        ctx.fillStyle = `rgba(255, 255, 150, ${0.3 + Math.abs(Math.sin(Date.now()*0.002 + f.offset))})`;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.s, 0, Math.PI*2); ctx.fill();
+    });
+
+    if (growth < 1) growth += 0.002;
+    requestAnimationFrame(drawScene);
+}
+
+window.addEventListener('resize', init);
+init();
+drawScene();
+</script>
+</body>
+</html>
